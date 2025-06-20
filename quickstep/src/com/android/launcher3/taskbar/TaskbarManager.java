@@ -24,6 +24,7 @@ import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL;
 
 import static com.android.launcher3.BaseActivity.EVENT_DESTROYED;
 import static com.android.launcher3.Flags.enableGrowthNudge;
+import static com.android.launcher3.Flags.enableTaskbarForDirectBoot;
 import static com.android.launcher3.Flags.enableUnfoldStateAnimation;
 import static com.android.launcher3.config.FeatureFlags.ENABLE_TASKBAR_NAVBAR_UNIFICATION;
 import static com.android.launcher3.config.FeatureFlags.enableTaskbarNoRecreate;
@@ -81,6 +82,7 @@ import com.android.launcher3.taskbar.TaskbarNavButtonController.TaskbarNavButton
 import com.android.launcher3.taskbar.unfold.NonDestroyableScopedUnfoldTransitionProgressProvider;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.launcher3.util.DisplayController;
+import com.android.launcher3.util.LockedUserState;
 import com.android.launcher3.util.SettingsCache;
 import com.android.launcher3.util.SimpleBroadcastReceiver;
 import com.android.quickstep.AllAppsActionManager;
@@ -212,6 +214,9 @@ public class TaskbarManager implements DisplayDecorationListener {
     // already in recreate process due to transition callback, don't recreate for
     // DisplayInfoChangeListener.
     private boolean mShouldIgnoreNextDesktopModeChangeFromDisplayController = false;
+
+    /** Not {@code null} if direct boot support is enabled and not {@link #mUserUnlocked} yet. */
+    private @Nullable TaskbarBootAppContext mBootAppContext;
 
     private class RecreationListener implements DisplayController.DisplayInfoChangeListener {
         @Override
@@ -385,7 +390,7 @@ public class TaskbarManager implements DisplayDecorationListener {
                 }
             };
 
-    private boolean mUserUnlocked = false;
+    private boolean mUserUnlocked;
 
     private final SimpleBroadcastReceiver mTaskbarBroadcastReceiver;
 
@@ -523,6 +528,15 @@ public class TaskbarManager implements DisplayDecorationListener {
         } else {
             mTaskStackListener = null;
         }
+
+        // Only initialize this context when the user is truly locked. Thus, check unlock state
+        // separately from mUserUnlocked, which starts at false until TIS calls onUserUnlocked().
+        // TIS can recreate after the user is unlocked, where it notifies unlock immediately. Also,
+        // avoid initializing mUserUnlocked here and instead rely on TIS, because it initializes
+        // several Taskbar dependencies before notifying us.
+        if (enableTaskbarForDirectBoot() && !LockedUserState.get(mBaseContext).isUserUnlocked()) {
+            mBootAppContext = new TaskbarBootAppContext(mBaseContext);
+        }
         recreateTaskbars();
         debugPrimaryTaskbar("TaskbarManager created");
     }
@@ -637,6 +651,12 @@ public class TaskbarManager implements DisplayDecorationListener {
         DisplayController.INSTANCE.get(mPrimaryWindowContext).addChangeListener(
                 mRecreationListener);
         debugPrimaryTaskbar("onUserUnlocked: recreating all taskbars!");
+
+        if (mBootAppContext != null) {
+            mBootAppContext.onDestroy();
+        }
+        mBootAppContext = null;
+
         recreateTaskbars();
         for (int i = 0; i < mTaskbars.size(); i++) {
             int displayId = mTaskbars.keyAt(i);
@@ -1119,6 +1139,12 @@ public class TaskbarManager implements DisplayDecorationListener {
     public void destroy() {
         debugPrimaryTaskbar("TaskbarManager#destroy()");
         mRecentsViewContainer = null;
+
+        if (mBootAppContext != null) {
+            mBootAppContext.onDestroy();
+        }
+        mBootAppContext = null;
+
         debugPrimaryTaskbar("destroy: removing activity callbacks");
         DesktopVisibilityController.INSTANCE.get(
                 mPrimaryWindowContext).unregisterTaskbarDesktopModeListener(
@@ -1176,6 +1202,8 @@ public class TaskbarManager implements DisplayDecorationListener {
 
     public void dumpLogs(String prefix, PrintWriter pw) {
         pw.println(prefix + "TaskbarManager:");
+        pw.println(prefix + "\tmUserUnlocked=" + mUserUnlocked);
+        pw.println(prefix + "\thasBootAppContext=" + (mBootAppContext != null));
         // iterate through taskbars and do the dump for each
         for (int i = 0; i < mTaskbars.size(); i++) {
             int displayId = mTaskbars.keyAt(i);
@@ -1316,7 +1344,12 @@ public class TaskbarManager implements DisplayDecorationListener {
         boolean isPrimaryDisplay = isDefaultDisplay(displayId)
                 || !DesktopExperienceFlags.ENABLE_TASKBAR_CONNECTED_DISPLAYS.isTrue();
 
-        TaskbarActivityContext newTaskbar = new TaskbarActivityContext(getWindowContext(displayId),
+        Context windowContext = getWindowContext(displayId);
+        if (mBootAppContext != null) {
+            windowContext = mBootAppContext.wrapWindowContext(windowContext);
+        }
+
+        TaskbarActivityContext newTaskbar = new TaskbarActivityContext(windowContext,
                 navigationBarPanelContext, dp, getNavButtonController(displayId),
                 mUnfoldProgressProvider, isPrimaryDisplay,
                 SystemUiProxy.INSTANCE.get(mBaseContext));
@@ -1354,11 +1387,12 @@ public class TaskbarManager implements DisplayDecorationListener {
      * @param displayId The ID of the display.
      */
     private @Nullable DeviceProfile getDeviceProfile(int displayId) {
-        if (!mUserUnlocked) {
+        if (!mUserUnlocked && mBootAppContext == null) {
             return null;
         }
 
-        InvariantDeviceProfile idp = LauncherAppState.getIDP(mPrimaryWindowContext);
+        InvariantDeviceProfile idp = LauncherAppState.getIDP(
+                mBootAppContext != null ? mBootAppContext : mPrimaryWindowContext);
         if (idp == null) {
             return null;
         }

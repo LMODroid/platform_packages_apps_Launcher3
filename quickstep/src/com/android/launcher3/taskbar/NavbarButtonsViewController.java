@@ -107,6 +107,7 @@ import com.android.launcher3.taskbar.navbutton.NavButtonLayoutFactory;
 import com.android.launcher3.taskbar.navbutton.NavButtonLayoutFactory.NavButtonLayoutter;
 import com.android.launcher3.taskbar.navbutton.NearestTouchFrame;
 import com.android.launcher3.util.DimensionUtils;
+import com.android.launcher3.util.LockedUserState;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.launcher3.util.MultiValueAlpha;
 import com.android.launcher3.util.TouchController;
@@ -257,6 +258,8 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
 
     private final Runnable mAutoDim = () -> mTaskbarTransitions.setAutoDim(true);
 
+    private final boolean mIsUserUnlocked;
+
     public NavbarButtonsViewController(TaskbarActivityContext context,
             @Nullable Context navigationBarPanelContext, NearestTouchFrame navButtonsView,
             Handler handler) {
@@ -281,6 +284,8 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         String SUWTheme = SystemProperties.get("setupwizard.theme", "");
         mIsExpressiveThemeEnabled = SUWTheme.equals("glif_expressive")
                 || SUWTheme.equals("glif_expressive_light");
+
+        mIsUserUnlocked = LockedUserState.get(context).isUserUnlocked();
     }
 
     /**
@@ -530,7 +535,8 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         return ((flags & FLAG_KEYGUARD_VISIBLE) == 0
                 || (flags & FLAG_KEYGUARD_OCCLUDED) != 0)
                 && (flags & FLAG_DISABLE_HOME) == 0
-                && !mContext.isGestureNav();
+                && !mContext.isGestureNav()
+                && mIsUserUnlocked;
     }
 
     private void parseSystemUiFlags(@SystemUiStateFlags long sysUiStateFlags) {
