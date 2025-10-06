@@ -25,7 +25,6 @@ import static android.view.MotionEvent.ACTION_UP;
 
 import static com.android.launcher3.Flags.enableCursorHoverStates;
 import static com.android.launcher3.Flags.enableHandleDelayedGestureCallbacks;
-import static com.android.launcher3.Flags.enableTaskbarForDirectBoot;
 import static com.android.launcher3.LauncherPrefs.backedUpItem;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadMotionEvent;
 import static com.android.launcher3.MotionEventsUtils.isTrackpadMultiFingerSwipe;
@@ -813,7 +812,7 @@ public class TouchInteractionService extends Service {
                     }
                 }
             }
-        } else if (enableTaskbarForDirectBoot()) {
+        } else {
             mTaskbarManager.onSystemUiFlagsChanged(
                     mDeviceState.getSystemUiStateFlags(displayId), displayId);
         }
