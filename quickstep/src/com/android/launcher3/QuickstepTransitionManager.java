@@ -1731,7 +1731,9 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             playWorkspaceReveal = !fromPredictiveBack;
         }
         boolean skipAllAppsScale = false;
-        if (!playFallBackAnimation) {
+        if (mLauncher.isInState(OVERVIEW)) {
+            playWorkspaceReveal = false;
+        } else if (!playFallBackAnimation) {
             PointF velocity;
             if (enableScalingRevealHomeAnimation()) {
                 velocity = new PointF();
