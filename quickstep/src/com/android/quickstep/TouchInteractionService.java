@@ -549,7 +549,7 @@ public class TouchInteractionService extends Service {
 
         @Override
         public void onShowOverview() {
-            mOverviewCommandHelper.addCommand(CommandType.SHOW);
+            mOverviewCommandHelper.addCommand(CommandType.SHOW_FROM_BUTTON);
         }
 
         @Override

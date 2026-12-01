@@ -51,6 +51,7 @@ import com.android.quickstep.OverviewCommandHelper.CommandType.HIDE
 import com.android.quickstep.OverviewCommandHelper.CommandType.HOME
 import com.android.quickstep.OverviewCommandHelper.CommandType.KEYBOARD_INPUT
 import com.android.quickstep.OverviewCommandHelper.CommandType.SHOW
+import com.android.quickstep.OverviewCommandHelper.CommandType.SHOW_FROM_BUTTON
 import com.android.quickstep.OverviewCommandHelper.CommandType.TOGGLE
 import com.android.quickstep.fallback.window.RecentsDisplayModel
 import com.android.quickstep.fallback.window.RecentsWindowFlags.Companion.enableOverviewInWindow
@@ -255,7 +256,8 @@ constructor(
         onCallbackResult: () -> Unit,
     ): Boolean =
         when (command.type) {
-            SHOW -> true // already visible
+            SHOW,
+            SHOW_FROM_BUTTON -> true // already visible
             KEYBOARD_INPUT,
             HIDE -> {
                 if (recentsView.isHandlingTouch) {
@@ -403,7 +405,8 @@ constructor(
                 // nav is TYPE_TOGGLE.
                 keyboardTaskFocusIndex = 0
 
-            TOGGLE -> {}
+            TOGGLE,
+            SHOW_FROM_BUTTON -> {}
         }
 
         recentsView?.setKeyboardTaskFocusIndex(
@@ -613,7 +616,8 @@ constructor(
             when (command.type) {
                 SHOW -> LAUNCHER_OVERVIEW_SHOW_OVERVIEW_FROM_KEYBOARD_SHORTCUT
                 HIDE -> LAUNCHER_OVERVIEW_SHOW_OVERVIEW_FROM_KEYBOARD_QUICK_SWITCH
-                TOGGLE -> LAUNCHER_OVERVIEW_SHOW_OVERVIEW_FROM_3_BUTTON
+                TOGGLE,
+                SHOW_FROM_BUTTON -> LAUNCHER_OVERVIEW_SHOW_OVERVIEW_FROM_3_BUTTON
                 else -> return
             }
         StatsLogManager.newInstance(container.asContext())
@@ -668,6 +672,7 @@ constructor(
 
     enum class CommandType {
         SHOW,
+        SHOW_FROM_BUTTON, // SHOW without keyboard focus, for the 3-button overview button
         KEYBOARD_INPUT,
         HIDE,
         TOGGLE, // Navigate to Overview
