@@ -169,6 +169,8 @@ constructor(
 
     fun canStartHomeSafely(): Boolean = commandQueue.isEmpty() || commandQueue.first().type == HOME
 
+    fun hasPendingCommands(): Boolean = commandQueue.isNotEmpty()
+
     /** Clear pending or completed commands from the queue */
     fun clearPendingCommands() {
         Log.d(TAG, "clearing pending commands: $commandQueue")

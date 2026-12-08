@@ -564,6 +564,11 @@ public class TouchInteractionService extends Service {
             mOverviewCommandHelper.clearPendingCommands();
             mOverviewCommandHelper.addCommand(CommandType.HIDE);
         }
+
+        @Override
+        public boolean isOverviewTransitionPending() {
+            return mOverviewCommandHelper.hasPendingCommands();
+        }
     };
 
     private OverviewCommandHelper mOverviewCommandHelper;

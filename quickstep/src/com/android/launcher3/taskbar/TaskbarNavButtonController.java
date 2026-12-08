@@ -154,7 +154,7 @@ public class TaskbarNavButtonController implements TaskbarControllers.LoggableTa
         }
         switch (buttonType) {
             case BUTTON_BACK:
-                if (mLastClickedButton == BUTTON_RECENTS) {
+                if (backHidesOverview()) {
                     hideOverviewForBack();
                 } else {
                     executeBack(/* keyEvent */ null);
@@ -382,6 +382,11 @@ public class TaskbarNavButtonController implements TaskbarControllers.LoggableTa
         mCallbacks.onHideOverview();
     }
 
+    private boolean backHidesOverview() {
+        // Once Overview settled (or was left by tapping a task), Back is a normal Back
+        return mLastClickedButton == BUTTON_RECENTS && mCallbacks.isOverviewTransitionPending();
+    }
+
     private void hideOverviewForBack() {
         logEvent(LAUNCHER_TASKBAR_BACK_BUTTON_TAP);
         mSystemUiProxy.updateContextualEduStats(/* isTrackpadGesture= */ false,
@@ -394,7 +399,7 @@ public class TaskbarNavButtonController implements TaskbarControllers.LoggableTa
             // There must always be an alternating sequence of ACTION_DOWN and ACTION_UP events
             return;
         }
-        if (action == ACTION_DOWN && mLastClickedButton == BUTTON_RECENTS) {
+        if (action == ACTION_DOWN && backHidesOverview()) {
             mBackHidesOverview = true;
             mLastSentBackAction = ACTION_DOWN;
             return;
@@ -485,6 +490,11 @@ public class TaskbarNavButtonController implements TaskbarControllers.LoggableTa
         /** Callback invoked when Back should cancel or hide an in-flight overview transition. */
         default void onHideOverviewFromBack() {
             onHideOverview();
+        }
+
+        /** Whether an Overview command is still running or queued. */
+        default boolean isOverviewTransitionPending() {
+            return true;
         }
     }
 }
