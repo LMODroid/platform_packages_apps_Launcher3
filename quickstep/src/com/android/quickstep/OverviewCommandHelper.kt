@@ -185,6 +185,8 @@ constructor(
             commandQueue.first().type == HOME ||
             commandQueue.first().type == TOGGLE_OVERVIEW_PREVIOUS
 
+    fun hasPendingCommands(): Boolean = commandQueue.isNotEmpty()
+
     /** Clear pending or completed commands from the queue */
     fun clearPendingCommands() {
         OverviewCommandHelperProtoLogProxy.logClearPendingCommands(commandQueue)

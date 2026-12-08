@@ -63,4 +63,7 @@ constructor(
             addCommand(HIDE_ALT_TAB, displayId)
         }
     }
+
+    override fun isOverviewTransitionPending(): Boolean =
+        commandHelper?.hasPendingCommands() ?: false
 }
