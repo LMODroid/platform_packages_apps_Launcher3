@@ -18,6 +18,7 @@ package com.android.launcher3
 import android.content.Context
 import android.content.Context.MODE_PRIVATE
 import android.content.SharedPreferences
+import android.os.UserManager
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.BuildConfig.WIDGET_ON_FIRST_SCREEN
 import com.android.launcher3.GridType.Companion.GRID_TYPE_ANY
@@ -365,6 +366,26 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
                 MODE_PRIVATE,
             )
         }
+
+        /**
+         * Our customizations live in credential-encrypted prefs, which can't be read before the
+         * user is unlocked (Taskbar builds the device profile at boot): use the default until then.
+         */
+        @JvmStatic
+        fun getIntWhenUnlocked(context: Context, key: String, defaultValue: Int): Int =
+            if (context.getSystemService(UserManager::class.java)!!.isUserUnlocked) {
+                getPrefs(context).getInt(key, defaultValue)
+            } else {
+                defaultValue
+            }
+
+        @JvmStatic
+        fun getBooleanWhenUnlocked(context: Context, key: String, defaultValue: Boolean): Boolean =
+            if (context.getSystemService(UserManager::class.java)!!.isUserUnlocked) {
+                getPrefs(context).getBoolean(key, defaultValue)
+            } else {
+                defaultValue
+            }
 
         @Deprecated("Don't use shared preferences directly. Use other LauncherPref methods.")
         @JvmStatic

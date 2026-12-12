@@ -63,6 +63,7 @@ import android.os.Handler;
 import android.os.Message;
 import android.os.TransactionTooLargeException;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.TextUtils;
@@ -1066,6 +1067,9 @@ public final class Utilities {
     }
 
     public static boolean isShowMeminfo(Context context) {
+        if (!context.getSystemService(UserManager.class).isUserUnlocked()) {
+            return false;
+        }
         SharedPreferences prefs = LauncherPrefs.getPrefs(context.getApplicationContext());
         return prefs.getBoolean(KEY_RECENTS_MEMINFO, false);
    }
@@ -1101,6 +1105,9 @@ public final class Utilities {
     }
 
     public static boolean showQSB(Context context) {
+        if (!context.getSystemService(UserManager.class).isUserUnlocked()) {
+            return false;
+        }
         return QsbContainerView.getSearchWidgetPackageName(context) != null
                 && isQSBEnabled(context);
     }

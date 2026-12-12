@@ -73,6 +73,7 @@ import com.android.launcher3.util.DaggerSingletonObject;
 import com.android.launcher3.util.DaggerSingletonTracker;
 import com.android.launcher3.util.DisplayController;
 import com.android.launcher3.util.DisplayController.Info;
+import com.android.launcher3.util.LockedUserState;
 import com.android.launcher3.util.Partner;
 import com.android.launcher3.util.ResourceHelper;
 import com.android.launcher3.util.SimpleBroadcastReceiver;
@@ -320,7 +321,16 @@ public class InvariantDeviceProfile implements OnSharedPreferenceChangeListener 
         lifeCycle.addCloseable(() -> prefs.removeListener(prefListener,
                 FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE));
         
-        prefs.getPrefs(context).registerOnSharedPreferenceChangeListener(this);
+        // Built before the user was unlocked: our prefs were defaults, re-read them on unlock
+        LockedUserState lockedUserState = LockedUserState.get(context);
+        if (lockedUserState.isUserUnlocked()) {
+            prefs.getPrefs(context).registerOnSharedPreferenceChangeListener(this);
+        } else {
+            lockedUserState.runOnUserUnlocked(() -> {
+                prefs.getPrefs(context).registerOnSharedPreferenceChangeListener(this);
+                onConfigChanged(context);
+            });
+        }
 
         SimpleBroadcastReceiver localeReceiver = new SimpleBroadcastReceiver(context,
                 MAIN_EXECUTOR, i -> onConfigChanged(context));
@@ -1301,9 +1311,9 @@ public class InvariantDeviceProfile implements OnSharedPreferenceChangeListener 
             TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.ProfileDisplayOption);
 
             float iconSizeModifier =
-                    (float) LauncherPrefs.getPrefs(context).getInt(KEY_ICON_SIZE, 100) / 100f;
+                    (float) LauncherPrefs.getIntWhenUnlocked(context, KEY_ICON_SIZE, 100) / 100f;
             float fontSizeModifier =
-                    (float) LauncherPrefs.getPrefs(context).getInt(KEY_FONT_SIZE, 100) / 100f;
+                    (float) LauncherPrefs.getIntWhenUnlocked(context, KEY_FONT_SIZE, 100) / 100f;
 
             minWidthDps = a.getFloat(R.styleable.ProfileDisplayOption_minWidthDps, 0);
             minHeightDps = a.getFloat(R.styleable.ProfileDisplayOption_minHeightDps, 0);

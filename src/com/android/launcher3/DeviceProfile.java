@@ -36,7 +36,6 @@ import static com.android.wm.shell.Flags.enableTinyTaskbar;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
@@ -417,7 +416,6 @@ public class DeviceProfile {
         this.rotationHint = windowBounds.rotationHint;
         mInsets.set(windowBounds.insets);
 
-        SharedPreferences prefs = LauncherPrefs.getPrefs(context);
 
         // TODO(b/241386436): shouldn't change any launcher behaviour
         mIsResponsiveGrid = inv.workspaceSpecsId != INVALID_RESOURCE_HANDLE
@@ -501,10 +499,11 @@ public class DeviceProfile {
         }
 
         allAppsCellHeightMultiplier =
-                    (float) prefs.getInt(KEY_ROW_HEIGHT, 100) / 100F;
-        allAppsIconText = prefs.getBoolean(InvariantDeviceProfile.KEY_SHOW_DRAWER_LABELS, true);
+                    (float) LauncherPrefs.getIntWhenUnlocked(context, KEY_ROW_HEIGHT, 100) / 100F;
+        allAppsIconText = LauncherPrefs.getBooleanWhenUnlocked(
+                context, InvariantDeviceProfile.KEY_SHOW_DRAWER_LABELS, true);
         allAppsIconMaxLines = Math.max(
-                prefs.getInt(InvariantDeviceProfile.KEY_MAX_LINES, 1),
+                LauncherPrefs.getIntWhenUnlocked(context, InvariantDeviceProfile.KEY_MAX_LINES, 1),
                 inv.enableTwoLinesInAllApps ? 2 : 1);
         edgeMarginPx = res.getDimensionPixelSize(R.dimen.dynamic_grid_edge_margin);
         workspaceContentScale = res.getFloat(R.dimen.workspace_content_scale);

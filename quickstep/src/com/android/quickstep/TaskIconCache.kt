@@ -42,6 +42,7 @@ import com.android.launcher3.util.DisplayController
 import com.android.launcher3.util.DisplayController.DisplayInfoChangeListener
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.FlagOp
+import com.android.launcher3.util.LockedUserState
 import com.android.launcher3.util.Preconditions
 import com.android.quickstep.task.thumbnail.data.TaskIconDataSource
 import com.android.quickstep.util.IconLabelUtil.getBadgedContentDescription
@@ -79,7 +80,9 @@ class TaskIconCache(
         // TODO (b/397205964): this will need to be updated when we support caches for different
         //  displays.
         displayController.addChangeListener(this)
-        LauncherPrefs.getPrefs(context).registerOnSharedPreferenceChangeListener(this)
+        LockedUserState.get(context).runOnUserUnlocked {
+            LauncherPrefs.getPrefs(context).registerOnSharedPreferenceChangeListener(this)
+        }
     }
 
     override fun onDisplayInfoChanged(context: Context, info: DisplayController.Info, flags: Int) {
