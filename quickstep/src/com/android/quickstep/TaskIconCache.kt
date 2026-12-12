@@ -43,6 +43,7 @@ import com.android.launcher3.util.CancellableTask
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.Executors.SimpleThreadFactory
+import com.android.launcher3.util.LockedUserState
 import com.android.launcher3.util.PostUnlockObject
 import com.android.launcher3.util.coroutines.DispatcherProvider
 import com.android.quickstep.task.thumbnail.data.TaskIconDataSource
@@ -103,10 +104,18 @@ constructor(
         val iconPackListener = OnSharedPreferenceChangeListener { _, key ->
             if (key == KEY_ICON_PACK) clearCache()
         }
-        LauncherPrefs.getPrefs(context).registerOnSharedPreferenceChangeListener(iconPackListener)
-        daggerSingletonTracker.addCloseable {
+        val registerIconPackListener = Runnable {
             LauncherPrefs.getPrefs(context)
-                .unregisterOnSharedPreferenceChangeListener(iconPackListener)
+                .registerOnSharedPreferenceChangeListener(iconPackListener)
+        }
+        val lockedUserState = LockedUserState.get(context)
+        lockedUserState.runOnUserUnlocked(uiExecutor, registerIconPackListener)
+        daggerSingletonTracker.addCloseable {
+            lockedUserState.removeOnUserUnlockedRunnable(registerIconPackListener)
+            if (lockedUserState.isUserUnlocked) {
+                LauncherPrefs.getPrefs(context)
+                    .unregisterOnSharedPreferenceChangeListener(iconPackListener)
+            }
         }
     }
 
