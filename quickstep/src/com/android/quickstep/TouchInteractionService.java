@@ -542,13 +542,17 @@ public class TouchInteractionService extends Service {
             mOverviewCommandHelper.addCommand(CommandType.HOME);
         }
 
+        private boolean mOverviewFromHome;
+
         @Override
         public void onToggleOverview() {
+            mOverviewFromHome = isHomeOnTop();
             mOverviewCommandHelper.addCommand(CommandType.TOGGLE);
         }
 
         @Override
         public void onShowOverview() {
+            mOverviewFromHome = isHomeOnTop();
             mOverviewCommandHelper.addCommand(CommandType.SHOW_FROM_BUTTON);
         }
 
@@ -560,14 +564,20 @@ public class TouchInteractionService extends Service {
         @Override
         public void onHideOverviewFromBack() {
             // Keep the command currently transitioning to Overview, but discard stale queued
-            // button presses so this HIDE command cannot be dropped when the queue is full.
+            // button presses so this command cannot be dropped when the queue is full.
             mOverviewCommandHelper.clearPendingCommands();
-            mOverviewCommandHelper.addCommand(CommandType.HIDE);
+            mOverviewCommandHelper.addCommand(
+                    mOverviewFromHome ? CommandType.HOME : CommandType.HIDE);
         }
 
         @Override
         public boolean isOverviewTransitionPending() {
             return mOverviewCommandHelper.hasPendingCommands();
+        }
+
+        private boolean isHomeOnTop() {
+            return TopTaskTracker.INSTANCE.get(TouchInteractionService.this)
+                    .getCachedTopTask(false, DEFAULT_DISPLAY).isHomeTask();
         }
     };
 
