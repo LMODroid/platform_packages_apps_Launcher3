@@ -372,6 +372,22 @@ public class InvariantDeviceProfile implements OnSharedPreferenceChangeListener 
         return displayOption.grid.name;
     }
 
+    /**
+     * Returns the name of the grid used when none was picked.
+     */
+    public String getDefaultGridName(Context context) {
+        Info displayInfo = mDisplayController.getInfo();
+        List<DisplayOption> allOptions = getPredefinedDeviceProfiles(
+                context,
+                GRID_NAME.getDefaultValue(),
+                displayInfo,
+                /* allowDisabledGrid= */ false,
+                mPrefs.get(FIXED_LANDSCAPE_MODE)
+        );
+        return invDistWeightedInterpolate(displayInfo, new ArrayList<>(allOptions),
+                displayInfo.getDeviceType()).grid.name;
+    }
+
     private List<DisplayOption> filterByColumnCount(
             List<DisplayOption> allOptions, int numColumns) {
         return allOptions.stream()

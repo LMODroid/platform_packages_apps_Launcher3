@@ -17,6 +17,7 @@ package com.android.launcher3.graphics;
 
 
 import static com.android.launcher3.graphics.ThemeManager.PREF_ICON_SHAPE;
+import static com.android.launcher3.graphics.ThemeManager.THEMED_ICONS;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 
@@ -83,6 +84,7 @@ import javax.inject.Inject;
  *          preview_count: number of previews available for this grid option. The preview uri
  *                         looks like /preview/[grid-name]/[preview index starting with 0]
  *          is_default: true if this grid option is currently set to the system
+ *          is_launcher_default: true if this grid option is used when none was picked
  *
  *     /get_preview: Open a file stream for the grid preview
  *
@@ -105,6 +107,7 @@ public class GridCustomizationsProxy implements ProxyProvider {
     private static final String KEY_PREVIEW_COUNT = "preview_count";
     // is_default means if a certain option is currently set to the system
     private static final String KEY_IS_DEFAULT = "is_default";
+    private static final String KEY_IS_LAUNCHER_DEFAULT = "is_launcher_default";
     private static final String KEY_SHAPE_KEY = "shape_key";
     private static final String KEY_SHAPE_TITLE = "shape_title";
     private static final String KEY_PATH = "path";
@@ -122,6 +125,7 @@ public class GridCustomizationsProxy implements ProxyProvider {
     private static final String SET_ICON_THEMED = "/set_icon_themed";
     private static final String ICON_THEMED = "/icon_themed";
     private static final String BOOLEAN_VALUE = "boolean_value";
+    private static final String DEFAULT_BOOLEAN_VALUE = "default_boolean_value";
 
     private static final String KEY_SURFACE_PACKAGE = "surface_package";
     private static final String KEY_CALLBACK = "callback";
@@ -198,8 +202,9 @@ public class GridCustomizationsProxy implements ProxyProvider {
             case KEY_LIST_OPTIONS: {
                 MatrixCursor cursor = new MatrixCursor(new String[]{
                         KEY_NAME, KEY_GRID_TITLE, KEY_ROWS, KEY_COLS, KEY_PREVIEW_COUNT,
-                        KEY_IS_DEFAULT, KEY_GRID_ICON_ID});
+                        KEY_IS_DEFAULT, KEY_GRID_ICON_ID, KEY_IS_LAUNCHER_DEFAULT});
                 List<GridOption> gridOptionList = mIdp.parseAllGridOptions(mContext);
+                String defaultGridName = mIdp.getDefaultGridName(mContext);
                 if (com.android.launcher3.Flags.oneGridSpecs()) {
                     gridOptionList.sort(Comparator
                             .comparingInt((GridOption option) -> option.numColumns)
@@ -214,14 +219,19 @@ public class GridCustomizationsProxy implements ProxyProvider {
                             .add(KEY_PREVIEW_COUNT, 1)
                             .add(KEY_IS_DEFAULT, mIdp.numColumns == gridOption.numColumns
                                     && mIdp.numRows == gridOption.numRows)
-                            .add(KEY_GRID_ICON_ID, gridOption.gridIconId);
+                            .add(KEY_GRID_ICON_ID, gridOption.gridIconId)
+                            .add(KEY_IS_LAUNCHER_DEFAULT,
+                                    gridOption.name.equals(defaultGridName));
                 }
                 return cursor;
             }
             case GET_ICON_THEMED:
             case ICON_THEMED: {
-                MatrixCursor cursor = new MatrixCursor(new String[]{BOOLEAN_VALUE});
-                cursor.newRow().add(BOOLEAN_VALUE, mThemeManager.isMonoThemeEnabled() ? 1 : 0);
+                MatrixCursor cursor = new MatrixCursor(
+                        new String[]{BOOLEAN_VALUE, DEFAULT_BOOLEAN_VALUE});
+                cursor.newRow()
+                        .add(BOOLEAN_VALUE, mThemeManager.isMonoThemeEnabled() ? 1 : 0)
+                        .add(DEFAULT_BOOLEAN_VALUE, THEMED_ICONS.getDefaultValue() ? 1 : 0);
                 return cursor;
             }
             default:
