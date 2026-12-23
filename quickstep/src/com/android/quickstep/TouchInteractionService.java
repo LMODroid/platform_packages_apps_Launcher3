@@ -539,6 +539,7 @@ public class TouchInteractionService extends Service {
     private final TaskbarNavButtonCallbacks mNavCallbacks = new TaskbarNavButtonCallbacks() {
         @Override
         public void onNavigateHome() {
+            mOverviewCommandHelper.clearPendingCommands();
             mOverviewCommandHelper.addCommand(CommandType.HOME);
         }
 
