@@ -304,17 +304,43 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         @Override
         public void onStateTransitionStart(LauncherState toState) {
             if (toState == OVERVIEW) {
-                getWindow().getDecorView().getWindowInsetsController().show(WindowInsetsCompat.Type.statusBars());
+                updateStatusBarVisibility(toState);
             }
         }
 
         @Override
         public void onStateTransitionComplete(LauncherState finalState) {
-            if (finalState != OVERVIEW) {
-                getWindow().getDecorView().getWindowInsetsController().hide(WindowInsetsCompat.Type.statusBars());
-            }
+            updateStatusBarVisibility(finalState);
         }
     };
+
+    @Override
+    protected void onLauncherPreferenceChanged(String key) {
+        super.onLauncherPreferenceChanged(key);
+        if (Utilities.KEY_STATUS_BAR.equals(key)) {
+            updateStatusBarPreference();
+        } else if (Utilities.KEY_BLUR_DEPTH.equals(key)) {
+            getDepthController().updateBlurRadius();
+        }
+    }
+
+    private void updateStatusBarPreference() {
+        getStateManager().removeStateListener(noStatusBarStateListener);
+        if (!Utilities.showStatusbarEnabled(this)) {
+            getStateManager().addStateListener(noStatusBarStateListener);
+        }
+        updateStatusBarVisibility(getStateManager().getState());
+    }
+
+    private void updateStatusBarVisibility(LauncherState state) {
+        WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(
+                getWindow(), getWindow().getDecorView());
+        if (Utilities.showStatusbarEnabled(this) || state == OVERVIEW) {
+            controller.show(WindowInsetsCompat.Type.statusBars());
+        } else {
+            controller.hide(WindowInsetsCompat.Type.statusBars());
+        }
+    }
 
     @Override
     protected LauncherOverlayManager getDefaultOverlay() {
@@ -593,9 +619,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     @Override
     public void onDestroy() {
-        if (!Utilities.showStatusbarEnabled(getApplicationContext())) {
-            getStateManager().removeStateListener(noStatusBarStateListener);
-        }
+        getStateManager().removeStateListener(noStatusBarStateListener);
         if (mAppTransitionManager != null) {
             mAppTransitionManager.onActivityDestroyed();
         }
@@ -746,9 +770,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         addMultiWindowModeChangedListener(mDepthController);
         initUnfoldTransitionProgressProvider();
         mViewCapture = ViewCaptureFactory.getInstance(this).startCapture(getWindow());
-        if (!Utilities.showStatusbarEnabled(getApplicationContext())) {
-            getStateManager().addStateListener(noStatusBarStateListener);
-        }
+        updateStatusBarPreference();
         getWindow().addPrivateFlags(PRIVATE_FLAG_OPTIMIZE_MEASURE);
         QuickstepOnboardingPrefs.setup(this);
         View.setTraceLayoutSteps(TRACE_LAYOUTS);
@@ -1411,6 +1433,10 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     @Override
     public void dispatchDeviceProfileChanged() {
         super.dispatchDeviceProfileChanged();
+        if (mMemInfoView != null) {
+            mMemInfoView.setDp(getDeviceProfile());
+            mMemInfoView.updateVerticalMargin(DisplayController.getNavigationMode(this));
+        }
         Trace.instantForTrack(TRACE_TAG_APP, "QuickstepLauncher#DeviceProfileChanged",
                 getDeviceProfile().toSmallString());
         SystemUiProxy.INSTANCE.get(this).setLauncherAppIconSize(mDeviceProfile.iconSizePx);

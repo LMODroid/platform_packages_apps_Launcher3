@@ -227,13 +227,6 @@ public class SettingsHomescreen extends CollapsingToolbarBaseActivity
         @Override
         public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
             switch (key) {
-                case Utilities.KEY_SHOW_HOTSEAT_BG:
-                case Utilities.KEY_STATUS_BAR:
-                case Utilities.KEY_HOTSEAT_OPACITY:
-                case Utilities.KEY_SHORT_PARALLAX:
-                case Utilities.KEY_SINGLE_PAGE_CENTER:
-                    LauncherAppState.getInstance(getContext()).setNeedsRestart();
-                    break;
                 case Utilities.KEY_HOTSEAT_SUGGESTIONS:
                     LauncherAppState.getInstance(getContext()).getModel().forceReload();
                     break;

@@ -374,7 +374,8 @@ public class Launcher extends StatefulActivity<LauncherState>
     private Runnable mOnDeferredActivityLaunchCallback;
     private OnPreDrawListener mOnInitialBindListener;
 
-    private LauncherAppState mAppState;
+    private final SharedPreferences.OnSharedPreferenceChangeListener mSettingsChangeListener =
+            (prefs, key) -> onLauncherPreferenceChanged(key);
     private LauncherModel mModel;
     private ModelWriter mModelWriter;
     private IconCache mIconCache;
@@ -524,7 +525,6 @@ public class Launcher extends StatefulActivity<LauncherState>
         setWallpaperDependentTheme(this);
 
         LauncherAppState app = LauncherAppState.getInstance(this);
-        mAppState = app;
         mModel = app.getModel();
 
         mRotationHelper = new RotationHelper(this);
@@ -545,6 +545,7 @@ public class Launcher extends StatefulActivity<LauncherState>
                 appWidgetId -> getWorkspace().removeWidget(appWidgetId));
 
         setupViews();
+        mSharedPrefs.registerOnSharedPreferenceChangeListener(mSettingsChangeListener);
         updateDisallowBack();
 
         mAppWidgetHolder.startListening();
@@ -1300,9 +1301,6 @@ public class Launcher extends StatefulActivity<LauncherState>
 
             // Clear any rotation locks when going to normal state
             getRotationHelper().setCurrentStateRequest(REQUEST_NONE);
-
-            // Check whether launcher restart needed
-            mAppState.maybeRestartLauncher();
         }
 
         if (ALL_APPS.equals(mPrevLauncherState) && !ALL_APPS.equals(state)
@@ -1398,6 +1396,23 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
     }
 
+    /** Applies settings to the existing Launcher views without restarting the process. */
+    protected void onLauncherPreferenceChanged(String key) {
+        if (Utilities.KEY_SHOW_HOTSEAT_BG.equals(key)
+                || Utilities.KEY_HOTSEAT_OPACITY.equals(key)) {
+            updateHotseatBackground();
+        }
+    }
+
+    private void updateHotseatBackground() {
+        if (Utilities.isHotseatBgEnabled(this)) {
+            mHotseat.setBackgroundResource(R.drawable.bkg_appseat);
+            mHotseat.getBackground().setAlpha(Utilities.getHotseatOpacity(this) * 255 / 100);
+        } else {
+            mHotseat.setBackground(null);
+        }
+    }
+
     /**
      * Finds all the views we need and configure them properly.
      */
@@ -1414,10 +1429,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         mHotseat = findViewById(R.id.hotseat);
         mHotseat.setWorkspace(mWorkspace);
 
-        if (Utilities.isHotseatBgEnabled(this)) {
-            mHotseat.setBackgroundResource(R.drawable.bkg_appseat);
-            mHotseat.getBackground().setAlpha(Utilities.getHotseatOpacity(this) * 255 / 100);
-        }
+        updateHotseatBackground();
 
         // Setup the drag layer
         mDragLayer.setup(mDragController, mWorkspace);
@@ -1820,6 +1832,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     public void onDestroy() {
         super.onDestroy();
         ACTIVITY_TRACKER.onContextDestroyed(this);
+        mSharedPrefs.unregisterOnSharedPreferenceChangeListener(mSettingsChangeListener);
 
         SettingsCache.INSTANCE.get(this).unregister(TOUCHPAD_NATURAL_SCROLLING,
                 mNaturalScrollingChangedListener);

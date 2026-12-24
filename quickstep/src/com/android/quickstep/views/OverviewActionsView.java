@@ -261,6 +261,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
 
         mSplitButton = findViewById(mUseChips ? R.id.action2_split : R.id.action_split);
         mSplitButton.setOnClickListener(this);
+        updateSplitButtonHiddenFlags(0, false);
+        findViewById(R.id.action_split_space).setVisibility(
+                mSplitButtonHiddenFlags == 0 && mUseChips ? VISIBLE : GONE);
     }
 
     @Override
@@ -330,6 +333,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
             mShakeClearAll = prefs.getBoolean(KEY_RECENTS_SHAKE_CLEAR_ALL, false);
         }
         updateVisibilities();
+        if (KEY_RECENTS_CHIPS.equals(key) && mDp != null) {
+            updateDimension(mDp, mTaskSize);
+        }
     }
 
     public void updateHiddenFlags(@ActionsHiddenFlags int visibilityFlags, boolean enable) {

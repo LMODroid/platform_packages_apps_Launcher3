@@ -352,7 +352,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
-        if (key.equals(KEY_APP_DRAWER_OPACITY)) {
+        if (Utilities.KEY_DRAWER_SEARCH.equals(key)) {
+            boolean showSearch = Utilities.showSearch(getContext());
+            if (!showSearch) {
+                mSearchUiManager.resetSearch();
+            }
+            mSearchContainer.setVisibility(showSearch ? VISIBLE : GONE);
+            requestLayout();
+        } else if (key.equals(KEY_APP_DRAWER_OPACITY)) {
             mScrimColor = ColorUtils.setAlphaComponent(Themes.getAttrColor(getContext(),
                     R.attr.allAppsScrimColor), Utilities.getAllAppsAlpha(getContext()));
             mBottomSheetBackgroundColor = mScrimColor;

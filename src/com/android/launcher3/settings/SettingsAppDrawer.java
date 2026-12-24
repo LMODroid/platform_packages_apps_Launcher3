@@ -206,9 +206,6 @@ public class SettingsAppDrawer extends CollapsingToolbarBaseActivity
         @Override
         public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
             switch (key) {
-                case Utilities.KEY_DRAWER_SEARCH:
-                    LauncherAppState.getInstance(getContext()).setNeedsRestart();
-                    break;
                 case Utilities.KEY_ALLAPPS_SUGGESTIONS:
                     LauncherAppState.getInstance(getContext()).getModel().forceReload();
                     break;

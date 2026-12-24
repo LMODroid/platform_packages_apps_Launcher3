@@ -594,6 +594,7 @@ public class InvariantDeviceProfile implements OnSharedPreferenceChangeListener 
             case KEY_ICON_SIZE:
             case KEY_FONT_SIZE:
             case KEY_MAX_LINES:
+            case Utilities.KEY_RECENTS_MEMINFO:
             case DeviceProfile.KEY_ROW_HEIGHT:
             case IconDatabase.KEY_ICON_PACK:
                 onConfigChanged(mContext);

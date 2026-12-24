@@ -72,7 +72,7 @@ public class BaseDepthController {
     /**
      * Blur radius when completely zoomed out, in pixels.
      */
-    protected final int mMaxBlurRadius;
+    protected int mMaxBlurRadius;
     protected final WallpaperManager mWallpaperManager;
     protected boolean mCrossWindowBlursEnabled;
 
@@ -124,6 +124,12 @@ public class BaseDepthController {
                     .build();
         }
 
+    }
+
+    /** Reapplies the blur preference to the current surface. */
+    public void updateBlurRadius() {
+        mMaxBlurRadius = Utilities.getBlurRadius(mLauncher);
+        applyDepthAndBlur();
     }
 
     protected void setCrossWindowBlursEnabled(boolean isEnabled) {

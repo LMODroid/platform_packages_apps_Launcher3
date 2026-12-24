@@ -71,9 +71,15 @@ public class WallpaperOffsetInterpolator implements
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
-        if (key.equals(KEY_WALLPAPER_SCROLLING)) {
+        if (KEY_WALLPAPER_SCROLLING.equals(key)) {
             mAllowScrolling = prefs.getBoolean(KEY_WALLPAPER_SCROLLING, true);
+        } else if (!Utilities.KEY_SHORT_PARALLAX.equals(key)
+                && !Utilities.KEY_SINGLE_PAGE_CENTER.equals(key)) {
+            return;
         }
+        updateOffset();
+        syncWithScroll();
+        jumpToFinal();
     }
 
     private int getMinimumScrollableScreensForParallax() {
